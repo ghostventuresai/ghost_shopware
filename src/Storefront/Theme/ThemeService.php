@@ -33,6 +33,7 @@ class ThemeService implements ResetInterface
 {
     public const CONFIG_THEME_COMPILE_ASYNC = 'core.storefrontSettings.asyncThemeCompilation';
     public const STATE_NO_QUEUE = 'state-no-queue';
+    public const STATE_SKIP_THEME_CACHE = 'state-skip-theme-cache';
 
     private bool $notified = false;
 
@@ -72,6 +73,7 @@ class ThemeService implements ResetInterface
 
             return;
         }
+
         $this->themeCompiler->compileTheme(
             $salesChannelId,
             $themeId,
