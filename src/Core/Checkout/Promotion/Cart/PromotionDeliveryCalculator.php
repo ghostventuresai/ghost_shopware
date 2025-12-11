@@ -67,9 +67,6 @@ class PromotionDeliveryCalculator
 
         $notDiscountedDeliveriesValue = $toCalculate->getDeliveries()->getShippingCosts()->getTotalPriceAmount();
 
-        // build exclusions list before reducing line items
-        $exclusions = $this->buildExclusions($discountLineItems, $toCalculate, $context);
-
         // reduce discount lineItems if fixed price discounts are in collection
         $this->restorePriceDefinitions($discountLineItems);
         $checkedDiscountLineItems = $this->reduceDiscountLineItemsIfFixedPresent($discountLineItems);
@@ -101,9 +98,7 @@ class PromotionDeliveryCalculator
                 continue;
             }
 
-            $promotionId = $discountItem->getPayloadValue('promotionId');
-
-            if (\array_key_exists($promotionId, $exclusions)) {
+            if ($this->isExcluded($discountItem, $discountLineItems, $toCalculate, $context)) {
                 $toCalculate->addErrors(new PromotionNotEligibleError($discountItem->getDescription() ?? $discountItem->getId()));
 
                 continue;
@@ -155,17 +150,12 @@ class PromotionDeliveryCalculator
     }
 
     /**
-     * This function builds a complete list of promotions
-     * that are excluded somehow.
-     * The validation which one to take will be done later.
-     *
-     * @return array<mixed, bool>
+     * Checks if a discount item is excluded by another promotion of higher priority.
      */
-    private function buildExclusions(LineItemCollection $discountLineItems, Cart $toCalculate, SalesChannelContext $context): array
+    private function isExcluded(LineItem $comparisonItem, LineItemCollection $discountLineItems, Cart $calculated, SalesChannelContext $context): bool
     {
-        // array that holds all excluded promotion ids.
-        // if a promotion has exclusions they are added on the stack
         $exclusions = [];
+        $comparisonPromotionId = $comparisonItem->getPayloadValue('promotionId');
 
         foreach ($discountLineItems as $discountItem) {
             // if we dont have a scope
@@ -173,10 +163,16 @@ class PromotionDeliveryCalculator
             if (!$discountItem->hasPayloadValue('discountScope')) {
                 continue;
             }
+            if ($discountItem->getPayloadValue('priority') < $comparisonItem->getPayloadValue('priority')) {
+                continue;
+            }
 
-            // if promotion is on exclusions stack it is ignored
             if ($discountItem->hasPayloadValue('promotionId')) {
                 $promotionId = $discountItem->getPayloadValue('promotionId');
+
+                if ($promotionId === $comparisonPromotionId) {
+                    continue;
+                }
 
                 // if promotion is on exclusions stack it is ignored
                 // this avoids cycles that both promotions exclude each other
@@ -185,16 +181,19 @@ class PromotionDeliveryCalculator
                 }
             }
 
-            // add all exclusions to the stack
+            // check if the promotion is active by its conditions
+            if (!$this->isRequirementValid($discountItem, $calculated, $context)) {
+                continue;
+            }
             foreach ($discountItem->getPayloadValue('exclusions') as $id) {
-                // check if the promotion is active by its conditions
-                if ($this->isRequirementValid($discountItem, $toCalculate, $context)) {
-                    $exclusions[$id] = true;
+                if ($id === $comparisonPromotionId) {
+                    return true;
                 }
+                $exclusions[$id] = true;
             }
         }
 
-        return $exclusions;
+        return false;
     }
 
     /**
