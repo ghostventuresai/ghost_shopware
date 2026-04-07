@@ -24,17 +24,17 @@ class LayoutBuilder
     protected ?string $name;
 
     /**
-     * @var mixed[]
+     * @var array<string, mixed>
      */
     protected array $_dynamic = [];
 
     /**
-     * @var mixed[]
+     * @var array<string, mixed>
      */
     protected array $blocks;
 
     /**
-     * @var mixed[]
+     * @var array<string, mixed>
      */
     protected array $sections = [];
 

@@ -56,7 +56,7 @@ class OpenApiSchemaBuilder
     }
 
     /**
-     * @return Server[]
+     * @return list<Server>
      */
     private function createServers(string $api): array
     {
@@ -86,7 +86,7 @@ EOF,
     }
 
     /**
-     * @return array<string, array<string|null>>
+     * @return array<string, list<string|null>>
      */
     private function createSecurity(string $api): array
     {
@@ -105,7 +105,7 @@ EOF,
     }
 
     /**
-     * @return Schema[]
+     * @return list<Schema>
      */
     private function getDefaultSchemas(): array
     {
@@ -376,7 +376,7 @@ EOF,
     }
 
     /**
-     * @return SecurityScheme[]
+     * @return list<SecurityScheme>
      */
     private function createSecurityScheme(string $api): array
     {
@@ -425,7 +425,7 @@ EOF,
     }
 
     /**
-     * @return OpenApiResponse[]
+     * @return list<OpenApiResponse>
      */
     private function createDefaultResponses(): array
     {

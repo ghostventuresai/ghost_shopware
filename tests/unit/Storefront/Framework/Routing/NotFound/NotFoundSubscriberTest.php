@@ -243,7 +243,7 @@ class NotFoundSubscriberTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array<mixed>>
+     * @return iterable<string, array<string, mixed>>
      */
     public static function providerSystemConfigKeys(): iterable
     {

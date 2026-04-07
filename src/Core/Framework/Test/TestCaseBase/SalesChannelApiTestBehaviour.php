@@ -27,7 +27,7 @@ trait SalesChannelApiTestBehaviour
     use BasicTestDataBehaviour;
 
     /**
-     * @var array<string>
+     * @var list<string>
      */
     protected array $salesChannelIds = [];
 
@@ -68,7 +68,7 @@ trait SalesChannelApiTestBehaviour
     }
 
     /**
-     * @param array<mixed> $salesChannelOverride
+     * @param array<string, mixed> $salesChannelOverride
      */
     public function createCustomSalesChannelBrowser(array $salesChannelOverride = []): KernelBrowser
     {
@@ -85,8 +85,8 @@ trait SalesChannelApiTestBehaviour
     }
 
     /**
-     * @param array<mixed> $salesChannelOverride
-     * @param array<mixed> $options
+     * @param array<string, mixed> $salesChannelOverride
+     * @param array<string, mixed> $options
      */
     public function createSalesChannelContext(array $salesChannelOverride = [], array $options = []): SalesChannelContext
     {
@@ -139,7 +139,7 @@ trait SalesChannelApiTestBehaviour
     }
 
     /**
-     * @param array<mixed> $salesChannelOverrides
+     * @param array<string, mixed> $salesChannelOverrides
      */
     protected function createSalesChannelBrowser(
         ?KernelInterface $kernel = null,

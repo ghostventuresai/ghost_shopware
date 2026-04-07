@@ -8,14 +8,14 @@ use Shopware\Core\Framework\Log\Package;
 class TaxProviderRegistry
 {
     /**
-     * @var array<AbstractTaxProvider> key is providerIdentifier
+     * @var array<class-string<AbstractTaxProvider>, AbstractTaxProvider>
      */
     private array $providers = [];
 
     /**
      * @internal
      *
-     * @param array<AbstractTaxProvider> $providers
+     * @param iterable<AbstractTaxProvider> $providers
      */
     public function __construct(iterable $providers)
     {

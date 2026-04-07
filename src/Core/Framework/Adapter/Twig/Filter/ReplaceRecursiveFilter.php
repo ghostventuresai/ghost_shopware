@@ -17,9 +17,9 @@ class ReplaceRecursiveFilter extends AbstractExtension
     }
 
     /**
-     * @param array<mixed> ...$params
+     * @param array<string, mixed> ...$params
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function replaceRecursive(array ...$params): array
     {

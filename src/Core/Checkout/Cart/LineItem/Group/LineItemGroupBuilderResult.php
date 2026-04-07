@@ -5,7 +5,7 @@ namespace Shopware\Core\Checkout\Cart\LineItem\Group;
 use Shopware\Core\Framework\Log\Package;
 
 /**
- * @phpstan-type ResultArray array<string, array{groups: array<LineItemGroup>, total: array<LineItemQuantity>}>
+ * @phpstan-type ResultArray array<string, array{groups: list<LineItemGroup>, total: array<string, LineItemQuantity>}>
  * @phpstan-type CountResultArray array<string, array{count: int}>
  */
 #[Package('checkout')]
@@ -65,7 +65,7 @@ class LineItemGroupBuilderResult
      * Gets a list of all found line item quantity entries
      * for the provided group definition.
      *
-     * @return LineItemQuantity[]
+     * @return list<LineItemQuantity>
      */
     public function getGroupTotalResult(LineItemGroupDefinition $groupDefinition): array
     {
@@ -75,14 +75,14 @@ class LineItemGroupBuilderResult
             return [];
         }
 
-        return $this->results[$key]['total'];
+        return array_values($this->results[$key]['total']);
     }
 
     /**
      * Gets a list of all found groups of the
      * provided group definition
      *
-     * @return LineItemGroup[]
+     * @return list<LineItemGroup>
      */
     public function getGroupResult(LineItemGroupDefinition $groupDefinition): array
     {
@@ -157,7 +157,7 @@ class LineItemGroupBuilderResult
      * 2 GROUPS of A and 1 GROUP of B would mean a count of 1 for
      * the whole set combination of A and B.
      *
-     * @param LineItemGroupDefinition[] $definitions
+     * @param list<LineItemGroupDefinition> $definitions
      */
     public function getLowestCommonGroupCountDenominator(array $definitions): int
     {

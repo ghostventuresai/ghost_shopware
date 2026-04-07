@@ -23,7 +23,7 @@ class TwigVariableParser
     }
 
     /**
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function parse(string $template): array
     {
@@ -39,10 +39,10 @@ class TwigVariableParser
     }
 
     /**
-     * @param array<Node> $nodes
-     * @param array<mixed> $aliases
+     * @param list<Node> $nodes
+     * @param array<string, mixed> $aliases
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private function getVariables(iterable $nodes, array $aliases = []): array
     {

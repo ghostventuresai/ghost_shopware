@@ -18,7 +18,7 @@ class StoreApiRouteCacheKeyEvent extends Event
     private bool $disableCaching = false;
 
     /**
-     * @param array<mixed> $parts
+     * @param array<string, mixed> $parts
      */
     public function __construct(
         protected array $parts,
@@ -33,7 +33,7 @@ class StoreApiRouteCacheKeyEvent extends Event
     }
 
     /**
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function getParts(): array
     {

@@ -11,15 +11,16 @@ class Mail extends Email
     private ?MailAttachmentsConfig $mailAttachmentsConfig = null;
 
     /**
-     * @var string[]
+     * @var list<string>
      */
     private array $attachmentUrls = [];
 
     /**
-     * @return mixed[]
+     * @return array<string, mixed>
      */
     public function __serialize(): array
     {
+        /** @var array<string, mixed> $data */
         $data = parent::__serialize();
 
         $data[] = $this->mailAttachmentsConfig;
@@ -29,7 +30,7 @@ class Mail extends Email
     }
 
     /**
-     * @param mixed[] $data
+     * @param array<string, mixed> $data
      */
     public function __unserialize(array $data): void
     {
@@ -51,7 +52,7 @@ class Mail extends Email
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function getAttachmentUrls(): array
     {

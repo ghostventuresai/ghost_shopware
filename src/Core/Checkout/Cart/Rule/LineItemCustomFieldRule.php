@@ -12,7 +12,6 @@ use Shopware\Core\Framework\Rule\RuleScope;
 use Shopware\Core\Framework\Util\ArrayComparator;
 use Shopware\Core\Framework\Util\FloatComparator;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
-use Symfony\Component\Validator\Constraint;
 
 /**
  * @final
@@ -23,7 +22,7 @@ class LineItemCustomFieldRule extends Rule
     final public const RULE_NAME = 'cartLineItemCustomField';
 
     /**
-     * @var array<string|int|bool|float>|string|int|float|bool|null
+     * @var list<string|int|bool|float>|string|int|float|bool|null
      */
     protected array|string|int|float|bool|null $renderedFieldValue = null;
 
@@ -62,9 +61,6 @@ class LineItemCustomFieldRule extends Rule
         return false;
     }
 
-    /**
-     * @return array|Constraint[][]
-     */
     public function getConstraints(): array
     {
         return CustomFieldRule::getConstraints($this->renderedField);

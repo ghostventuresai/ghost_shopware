@@ -10,8 +10,8 @@ use Shopware\Core\Framework\Log\Package;
 class ProductStreamIndexerEvent extends NestedEvent
 {
     /**
-     * @param array<string> $ids
-     * @param array<string> $skip
+     * @param array<int, string> $ids
+     * @param array<int, string> $skip
      */
     public function __construct(
         private readonly array $ids,
@@ -26,7 +26,7 @@ class ProductStreamIndexerEvent extends NestedEvent
     }
 
     /**
-     * @return array<string>
+     * @return array<int, string>
      */
     public function getIds(): array
     {
@@ -34,7 +34,7 @@ class ProductStreamIndexerEvent extends NestedEvent
     }
 
     /**
-     * @return array<string>
+     * @return array<int, string>
      */
     public function getSkip(): array
     {

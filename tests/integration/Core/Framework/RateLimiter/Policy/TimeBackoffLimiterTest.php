@@ -27,7 +27,7 @@ class TimeBackoffLimiterTest extends TestCase
     use SalesChannelApiTestBehaviour;
 
     /**
-     * @var array<mixed>
+     * @var array<string, mixed>
      */
     private array $config;
 

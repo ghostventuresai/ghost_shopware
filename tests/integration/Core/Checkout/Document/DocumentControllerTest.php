@@ -538,9 +538,9 @@ class DocumentControllerTest extends TestCase
     }
 
     /**
-     * @param array<string, string[]> $data
+     * @param array<string, list<string>> $data
      *
-     * @return mixed[]
+     * @return array<string, mixed>
      */
     private function getDocumentIds(array $data): array
     {

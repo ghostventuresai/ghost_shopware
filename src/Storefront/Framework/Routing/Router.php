@@ -43,15 +43,15 @@ class Router implements RouterInterface, RequestMatcherInterface, WarmableInterf
     }
 
     /**
-     * @return array<string>
+     * @return list<string>
      */
     public function warmUp(string $cacheDir, ?string $buildDir = null): array
     {
-        return $this->decorated->warmUp($cacheDir, $buildDir);
+        return array_values($this->decorated->warmUp($cacheDir, $buildDir));
     }
 
     /**
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function matchRequest(Request $request): array
     {
@@ -153,7 +153,7 @@ class Router implements RouterInterface, RequestMatcherInterface, WarmableInterf
     }
 
     /**
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function match(string $pathinfo): array
     {

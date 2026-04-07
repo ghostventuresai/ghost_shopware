@@ -74,9 +74,9 @@ class ProfilerController
     }
 
     /**
-     * @param array<mixed> $query
+     * @param array<string, mixed> $query
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private function explain(Connection $connection, array $query): array
     {

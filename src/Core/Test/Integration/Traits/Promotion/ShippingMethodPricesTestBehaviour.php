@@ -15,7 +15,7 @@ use Shopware\Core\Framework\Log\Package;
 trait ShippingMethodPricesTestBehaviour
 {
     /**
-     * @var array<mixed>
+     * @var array<string, mixed>
      */
     private array $oldValues = [];
 

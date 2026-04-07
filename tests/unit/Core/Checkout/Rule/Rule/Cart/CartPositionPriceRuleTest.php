@@ -169,7 +169,7 @@ class CartPositionPriceRuleTest extends TestCase
     }
 
     /**
-     * @return array<string[]>
+     * @return list<list<string>>
      */
     public static function unsupportedOperators(): array
     {

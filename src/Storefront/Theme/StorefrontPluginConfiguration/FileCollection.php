@@ -13,7 +13,7 @@ use Shopware\Storefront\Framework\Twig\Components\TwigComponentHelper;
 class FileCollection extends Collection
 {
     /**
-     * @param array<string> $files
+     * @param list<string> $files
      *
      * @return self
      */
@@ -28,15 +28,15 @@ class FileCollection extends Collection
     }
 
     /**
-     * @return array<string>
+     * @return list<string>
      */
     public function getFilepaths(): array
     {
-        return $this->map(static fn (File $element) => $element->getFilepath());
+        return array_values($this->map(static fn (File $element) => $element->getFilepath()));
     }
 
     /**
-     * @return array<string>
+     * @return list<string>
      */
     public function getPublicPaths(string $prefix): array
     {

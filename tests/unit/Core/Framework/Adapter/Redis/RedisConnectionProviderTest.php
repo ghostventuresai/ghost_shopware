@@ -18,7 +18,7 @@ use Symfony\Contracts\Service\ServiceLocatorTrait;
 class RedisConnectionProviderTest extends TestCase
 {
     /**
-     * @var \stdClass[]
+     * @var list<\stdClass>
      */
     private array $connections;
 

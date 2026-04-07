@@ -139,14 +139,15 @@ class CustomerGroupRegistrationActionController
     }
 
     /**
-     * @return non-empty-array<string>
+     * @return non-empty-list<string>
      */
     private function getRequestCustomerIds(Request $request): array
     {
-        $customerIds = $request->request->all('customerIds');
+        /** @var non-empty-list<string> $customerIds */
+        $customerIds = array_values($request->request->all('customerIds'));
 
         if ($customerIds !== []) {
-            $customerIds = array_unique($customerIds);
+            $customerIds = array_values(array_unique($customerIds));
         }
 
         if ($customerIds === []) {
@@ -157,7 +158,7 @@ class CustomerGroupRegistrationActionController
     }
 
     /**
-     * @param non-empty-array<string> $customerIds
+     * @param non-empty-list<string> $customerIds
      */
     private function fetchCustomers(array $customerIds, Context $context, bool $silentError = false): CustomerCollection
     {

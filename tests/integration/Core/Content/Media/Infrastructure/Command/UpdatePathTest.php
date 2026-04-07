@@ -28,9 +28,9 @@ class UpdatePathTest extends TestCase
     use KernelTestBehaviour;
 
     /**
-     * @param array<mixed> $media
-     * @param array<mixed> $thumbnail
-     * @param array<mixed> $mediaThumbnailSize
+     * @param array<string, mixed> $media
+     * @param array<string, mixed> $thumbnail
+     * @param array<string, mixed> $mediaThumbnailSize
      * @param array<string, string> $expected
      */
     #[DataProvider('commandProvider')]

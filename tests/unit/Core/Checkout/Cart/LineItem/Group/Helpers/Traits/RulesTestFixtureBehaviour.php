@@ -60,7 +60,7 @@ trait RulesTestFixtureBehaviour
     }
 
     /**
-     * @param array<mixed> $itemIDs
+     * @param array<string, mixed> $itemIDs
      */
     private function getProductsRule(array $itemIDs): LineItemRule
     {

@@ -60,7 +60,7 @@ interface Hookable
     public function getName(): string;
 
     /**
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public function getWebhookPayload(?AppEntity $app = null): array;
 

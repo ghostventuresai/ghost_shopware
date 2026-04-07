@@ -45,7 +45,7 @@ class DeleteCustomerRouteTest extends TestCase
     private $callbackFn;
 
     /**
-     * @var array<mixed>
+     * @var array<string, mixed>
      */
     private array $events;
 

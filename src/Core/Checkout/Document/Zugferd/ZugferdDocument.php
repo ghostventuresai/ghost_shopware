@@ -57,7 +57,7 @@ class ZugferdDocument
     protected bool $allowNegativeProductLineItems = false;
 
     /**
-     * @var array{chargeAmount: CalculatedPrice[], lineTotalAmount: CalculatedPrice[], allowanceAmount: CalculatedPrice[]}
+     * @var array{chargeAmount: list<CalculatedPrice>, lineTotalAmount: list<CalculatedPrice>, allowanceAmount: list<CalculatedPrice>}
      */
     private array $mappedPrices = [
         self::CHARGE_AMOUNT => [],

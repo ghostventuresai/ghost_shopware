@@ -60,7 +60,7 @@ class MeasurementDisplayUnitEntity extends EntityStruct
     public ?array $translations = null;
 
     /**
-     * @var array<mixed>|null
+     * @var array<string, mixed>|null
      */
     #[CustomFields(true)]
     protected ?array $customFields = null;

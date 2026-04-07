@@ -44,7 +44,7 @@ class RuleCollection extends EntityCollection
     }
 
     /**
-     * @return array<string, string[]>
+     * @return array<string, list<string>>
      */
     public function getIdsByArea(): array
     {

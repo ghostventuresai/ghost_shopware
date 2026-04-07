@@ -12,7 +12,7 @@ use Symfony\Contracts\Service\ResetInterface;
 class CurrencyFormatter implements ResetInterface
 {
     /**
-     * @var \NumberFormatter[]
+     * @var list<\NumberFormatter>
      */
     private array $formatter = [];
 

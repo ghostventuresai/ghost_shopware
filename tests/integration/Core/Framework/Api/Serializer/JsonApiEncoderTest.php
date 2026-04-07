@@ -105,7 +105,7 @@ class JsonApiEncoderTest extends TestCase
     }
 
     /**
-     * @return list<list<mixed>>
+     * @return list<array<string, mixed>>
      */
     public static function emptyInputProvider(): array
     {
@@ -305,8 +305,8 @@ class JsonApiEncoderTest extends TestCase
     }
 
     /**
-     * @param array<mixed> $input
-     * @param array<mixed>|null $output
+     * @param array<string, mixed> $input
+     * @param array<string, mixed>|null $output
      */
     #[DataProvider('customFieldsProvider')]
     public function testCustomFields(array $input, ?array $output): void
@@ -351,9 +351,9 @@ class JsonApiEncoderTest extends TestCase
     }
 
     /**
-     * @param array<mixed> $haystack
+     * @param array<string, mixed> $haystack
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private function arrayRemove(array $haystack, string $keyToRemove): array
     {
@@ -371,9 +371,9 @@ class JsonApiEncoderTest extends TestCase
     }
 
     /**
-     * @param array<array<mixed>> $array
+     * @param list<array<string, mixed>> $array
      *
-     * @return array<array<mixed>>
+     * @return list<array<string, mixed>>
      */
     private function removeIncludedExtensions(array $array): array
     {
@@ -388,8 +388,8 @@ class JsonApiEncoderTest extends TestCase
     }
 
     /**
-     * @param array<mixed> $expected
-     * @param array<mixed> $actual
+     * @param array<string, mixed> $expected
+     * @param array<string, mixed> $actual
      */
     private function assertValues(array $expected, array $actual): void
     {

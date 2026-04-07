@@ -38,11 +38,11 @@ final class ServiceStubs
     }
 
     /**
-     * @param array<mixed> $arguments
+     * @param array<string, mixed> $arguments
      *
      * @internal
      *
-     * @param array<mixed> $arguments
+     * @param array<string, mixed> $arguments
      */
     public function __call(string $name, array $arguments): object
     {

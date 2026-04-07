@@ -127,7 +127,7 @@ trait DataAbstractionLayerFieldTestBehaviour
     protected function registerDefinitionWithExtensions(string $definitionClass, string ...$extensionsClasses): EntityDefinition
     {
         $definition = $this->registerDefinition($definitionClass);
-        $this->registerDefinitionExtensions($extensionsClasses, $definitionClass, $definition);
+        $this->registerDefinitionExtensions(array_values($extensionsClasses), $definitionClass, $definition);
 
         return $definition;
     }
@@ -139,7 +139,7 @@ trait DataAbstractionLayerFieldTestBehaviour
     protected function registerSalesChannelDefinitionWithExtensions(string $definitionClass, string ...$extensionsClasses): EntityDefinition
     {
         $definition = static::getContainer()->get(SalesChannelDefinitionInstanceRegistry::class)->get($definitionClass);
-        $this->registerDefinitionExtensions($extensionsClasses, $definitionClass, $definition);
+        $this->registerDefinitionExtensions(array_values($extensionsClasses), $definitionClass, $definition);
 
         return $definition;
     }
@@ -225,7 +225,7 @@ trait DataAbstractionLayerFieldTestBehaviour
     /**
      * @internal
      *
-     * @param array<class-string<EntityExtension>> $extensionsClasses
+     * @param list<class-string<EntityExtension>> $extensionsClasses
      * @param class-string<EntityDefinition> $definitionClass
      */
     private function registerDefinitionExtensions(array $extensionsClasses, string $definitionClass, EntityDefinition $definition): void

@@ -61,9 +61,9 @@ class Migration1703850843FixSearchConfig extends MigrationStep
     }
 
     /**
-     * @param array<mixed> $items
+     * @param array<string, mixed> $items
      *
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     private static function filterEmpty(array $items): array
     {

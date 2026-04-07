@@ -14,9 +14,9 @@ class FilterSorterPriceAsc extends AbstractPriceSorter
     }
 
     /**
-     * @param array<string, LineItemQuantity[]> $map
+     * @param array<string, list<LineItemQuantity>> $map
      *
-     * @return array<string, LineItemQuantity[]>
+     * @return array<string, list<LineItemQuantity>>
      */
     protected function sortPriceMap(array $map): array
     {
