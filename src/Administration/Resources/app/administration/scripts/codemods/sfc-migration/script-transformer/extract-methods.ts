@@ -4,16 +4,20 @@ import type { MethodProp } from './types';
 
 export function extractMethodProps(optionsObj: ObjectLiteralExpression): MethodProp[] {
     const methodsProp = optionsObj.getProperty('methods');
+    // TODO: Silent ignore: shorthand/non-object `methods` declarations are
+    // treated as absent, dropping methods without a blocker.
     if (!methodsProp?.isKind(SyntaxKind.PropertyAssignment)) return [];
 
     const methodsObj = methodsProp
         .asKindOrThrow(SyntaxKind.PropertyAssignment)
+        // Example: `{ methods: { save() { this.repository.save(); } } }`
         .getInitializerIfKind(SyntaxKind.ObjectLiteralExpression);
     if (!methodsObj) return [];
 
     const result: MethodProp[] = [];
 
     for (const prop of methodsObj.getProperties()) {
+        // Example: `{ methods: { save() { this.repository.save(); } } }`
         if (prop.isKind(SyntaxKind.MethodDeclaration)) {
             const method = prop.asKindOrThrow(SyntaxKind.MethodDeclaration);
             result.push({
@@ -26,9 +30,14 @@ export function extractMethodProps(optionsObj: ObjectLiteralExpression): MethodP
                 isAsync: method.isAsync(),
             });
         } else if (prop.isKind(SyntaxKind.PropertyAssignment)) {
+            // Example: `{ methods: { save: async function () { await this.repository.save(); } } }`
             const pa = prop.asKindOrThrow(SyntaxKind.PropertyAssignment);
             const name = pa.getName();
             const initializerText = pa.getInitializer()?.getText() ?? '';
+            // TODO: Silent ignore: property-assignment methods can be external
+            // references or wrapper expressions that depend on Vue instance
+            // binding; they are emitted as setup constants without reporting
+            // whether that binding is still equivalent.
             result.push({
                 name,
                 paramsText: '',
