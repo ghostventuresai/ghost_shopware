@@ -1,10 +1,11 @@
-import type { ComputedRef, Reactive, Ref, ToRefs } from 'vue';
+import type { ComputedRef, Reactive, Ref, ShallowUnwrapRef, ToRefs } from 'vue';
 import {
     computed,
     getCurrentInstance as vueGetCurrentInstance,
     isReactive,
     isReadonly,
     isRef,
+    proxyRefs,
     reactive,
     toRefs,
     watch,
@@ -68,6 +69,12 @@ declare global {
  */
 type ComponentInstanceWithSetupContext = ComponentInternalInstance & {
     setupContext: SetupContext;
+};
+
+const scriptSetupDataScopeKey = '__shopwareSetupDataScope' as const;
+
+type ScriptSetupExtendableState<TState extends object> = ToRefs<Reactive<TState>> & {
+    readonly [scriptSetupDataScopeKey]: ShallowUnwrapRef<ToRefs<Reactive<TState>>>;
 };
 
 /**
@@ -401,6 +408,68 @@ export function createExtendableSetup<
     watch(overrides, applyOverrides, { deep: true, immediate: true });
 
     return toRefs(reactiveWrappedState);
+}
+
+/**
+ * The Shopware setup SFC transform emits this bridge from inside native `<script setup>`.
+ * It keeps generated SFC code thin while still routing every base component through
+ * the same createExtendableSetup runtime path as hand-written Composition API code.
+ */
+// eslint-disable-next-line sw-deprecation-rules/private-feature-declarations
+export function createScriptSetupExtendableComponent<
+    TProps extends Record<string, unknown> = Record<string, unknown>,
+    TContext = SetupContext,
+>() {
+    return function <
+        TComponentName extends keyof ComponentPublicApiMapping,
+        TSetupResult extends ComponentPublicApiMapping[TComponentName] = ComponentPublicApiMapping[TComponentName],
+        TPrivateSetupResult extends object = object,
+    >(
+        name: TComponentName,
+        propsOrSetup:
+            | TProps
+            | ((bindings: { props: TProps; context: TContext }) => {
+                  public?: Exact<TSetupResult, ComponentPublicApiMapping[TComponentName]>;
+                  private?: TPrivateSetupResult;
+              }),
+        maybeSetup?: (bindings: { props: TProps; context: TContext }) => {
+            public?: Exact<TSetupResult, ComponentPublicApiMapping[TComponentName]>;
+            private?: TPrivateSetupResult;
+        },
+    ): ScriptSetupExtendableState<Exact<TSetupResult, ComponentPublicApiMapping[TComponentName]> & TPrivateSetupResult> {
+        const instance = getCurrentInstance();
+        const setup = (maybeSetup ?? propsOrSetup) as (bindings: { props: TProps; context: TContext }) => {
+            public?: Exact<TSetupResult, ComponentPublicApiMapping[TComponentName]>;
+            private?: TPrivateSetupResult;
+        };
+        const props = (maybeSetup ? propsOrSetup : (instance?.props ?? {})) as TProps;
+        const context = getComponentContext() as TContext;
+
+        const state = createExtendableSetup(
+            {
+                name,
+                props,
+                context,
+            },
+            () => setup({ props, context }),
+        ) as ScriptSetupExtendableState<
+            Exact<TSetupResult, ComponentPublicApiMapping[TComponentName]> & TPrivateSetupResult
+        >;
+
+        Object.defineProperty(state, scriptSetupDataScopeKey, {
+            value: proxyRefs(state),
+            enumerable: false,
+        });
+
+        if (instance) {
+            Object.defineProperty(instance, scriptSetupDataScopeKey, {
+                value: state[scriptSetupDataScopeKey],
+                configurable: true,
+            });
+        }
+
+        return state;
+    };
 }
 
 /**
