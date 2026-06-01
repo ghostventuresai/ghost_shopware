@@ -211,6 +211,7 @@ class TestBasicWithExtension extends SerializationFixture
                     'extensions' => [],
                     'id' => '6f51622eb3814c75ae0263cece27ce72',
                     'name' => 'toOne',
+                    'apiAlias' => 'array',
                 ],
                 'toMany' => [
                     [
@@ -218,18 +219,21 @@ class TestBasicWithExtension extends SerializationFixture
                         'extensions' => [],
                         'id' => '548faa1f7846436c85944f4aea792d96',
                         'name' => 'toMany#1',
+                        'apiAlias' => 'array',
                     ],
                     [
                         'translated' => [],
                         'extensions' => [],
                         'id' => '3e352be2d85846dd97529c0f6b544870',
                         'name' => 'toMany#2',
+                        'apiAlias' => 'array',
                     ],
                 ],
                 'test' => [
                     'translated' => [],
                     'extensions' => [],
                     'test' => 'testValue',
+                    'apiAlias' => 'array',
                 ],
             ],
         ];
