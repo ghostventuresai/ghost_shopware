@@ -274,6 +274,14 @@ export default {
                 : 'info';
         },
 
+        primaryUnservedLanguage() {
+            return (
+                this.unservedLanguages.find((language) => language.id === this.salesChannel.languageId) ??
+                this.unservedLanguages[0] ??
+                null
+            );
+        },
+
         storefrontDomainsLoaded() {
             return this.storefrontDomains.length > 0;
         },
@@ -903,6 +911,24 @@ export default {
             };
 
             return this.$t(snippet, data, collection.length);
+        },
+
+        onClickCreateDomainForUnservedLanguage() {
+            if (typeof this.$refs.salesChannelDomains?.onClickOpenCreateDomainModal !== 'function') {
+                return;
+            }
+
+            this.$refs.salesChannelDomains.onClickOpenCreateDomainModal({
+                languageId: this.primaryUnservedLanguage?.id,
+                currencyId: this.salesChannel.currencyId,
+            });
+
+            this.$nextTick(() => {
+                this.$refs.salesChannelDomains?.$el?.scrollIntoView?.({
+                    behavior: 'smooth',
+                    block: 'center',
+                });
+            });
         },
 
         isFavorite() {
