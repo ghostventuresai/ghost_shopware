@@ -83,10 +83,24 @@
 
         <template v-else>
             <div class="sw-extension-my-extensions-listing__container">
-                <sw-extension-my-extensions-listing-controls
-                    @update:active-state="changeActiveState"
-                    @update:sorting-option="changeSortingOption"
-                />
+                <div class="sw-extension-my-extensions-listing__controls-row">
+                    <sw-extension-my-extensions-listing-controls
+                        v-if="!hasSelection"
+                        @update:active-state="changeActiveState"
+                        @update:sorting-option="changeSortingOption"
+                    />
+
+                    <sw-extension-bulk-actions-bar
+                        v-else
+                        class="sw-extension-my-extensions-listing__bulk-bar"
+                        :selected-count="selectedExtensions.length"
+                        :applicable-counts="applicableCounts"
+                        :disabled="isBulkRunning"
+                        @select-all="selectAllVisible"
+                        @clear="clearSelection"
+                        @run-action="runBulkAction"
+                    />
+                </div>
 
                 <sw-extension-component-section
                     v-if="isThemeRoute"
@@ -117,7 +131,11 @@
                     >
                         <component
                             :is="entry.storeLicense ? 'sw-extension-card-bought' : 'sw-self-maintained-extension-card'"
+                            :ref="(card) => registerCardRef(entry.name, card)"
                             :extension="entry"
+                            :selected="isSelected(entry)"
+                            :defer-reload="isBulkRunning"
+                            @select-change="onSelectChange(entry, $event)"
                             @update-list="updateList"
                         />
                     </template>
