@@ -1,5 +1,13 @@
+import MtTooltip from '@shopware-ag/meteor-component-library/dist/esm/MtTooltip';
 import template from './sw-help-sidebar.html.twig';
 import './sw-help-sidebar.scss';
+
+const MOBILE_VIEWPORT_WIDTH = 500;
+
+type TooltipKey = {
+    label: string;
+    ariaLabel: string;
+};
 
 /**
  * @description Displays the help sidebar
@@ -11,7 +19,19 @@ import './sw-help-sidebar.scss';
 export default Shopware.Component.wrapComponentConfig({
     template,
 
+    components: {
+        MtTooltip,
+    },
+
     inject: ['shortcutService'],
+
+    data(): {
+        viewportWidth: number;
+    } {
+        return {
+            viewportWidth: window.innerWidth,
+        };
+    },
 
     props: {
         /**
@@ -27,17 +47,55 @@ export default Shopware.Component.wrapComponentConfig({
             required: false,
             default: 'body',
         },
+        focusTrigger: {
+            type: Number,
+            required: false,
+            default: 0,
+        },
     },
 
     computed: {
         showHelpSidebar(): boolean {
             return Shopware.Store.get('adminHelpCenter').showHelpSidebar;
         },
+
+        showShortcutButton(): boolean {
+            return this.viewportWidth > MOBILE_VIEWPORT_WIDTH;
+        },
+
+        shortcutTooltipKeys(): TooltipKey[] {
+            return this.$t('sw-shortcut-overview.keyboardShortcutSpecialShortcutShortcutListing')
+                .split(' ')
+                .flatMap((key: string) => key.split('-'))
+                .filter(Boolean)
+                .map((key: string) => this.formatShortcutKey(key));
+        },
+
+        shortcutTooltipContent(): string {
+            const shortcutKeys = this.shortcutTooltipKeys.map((key: TooltipKey) => {
+                return (
+                    '<b class="sw-help-sidebar__tooltip-shortcut-key" aria-label="' +
+                    key.ariaLabel +
+                    '">' +
+                    key.label +
+                    '</b>'
+                );
+            });
+
+            return [
+                '<b class="sw-help-sidebar__tooltip-title">' + this.$t('sw-shortcut-overview.title') + '</b>',
+                shortcutKeys.join(' '),
+            ].join(' ');
+        },
     },
 
     watch: {
         $route(): void {
             this.closeHelpSidebar();
+        },
+
+        focusTrigger(): void {
+            this.setFocusToSidebar();
         },
     },
 
@@ -97,8 +155,12 @@ export default Shopware.Component.wrapComponentConfig({
             this.shortcutService.stopEventListener();
         },
 
+        getHelpSidebarContainer(): HTMLElement | null {
+            return (this.$el as HTMLElement).querySelector('.sw-help-sidebar__container');
+        },
+
         setFocusToSidebar(): void {
-            const helpSidebarContainer = this.$refs.helpSidebarContainer as HTMLElement;
+            const helpSidebarContainer = this.getHelpSidebarContainer();
 
             if (!helpSidebarContainer) {
                 return;
@@ -114,7 +176,7 @@ export default Shopware.Component.wrapComponentConfig({
          * @private
          */
         mouseDown(event: MouseEvent): void {
-            const helpSidebarContainer = this.$refs.helpSidebarContainer as HTMLElement;
+            const helpSidebarContainer = this.getHelpSidebarContainer();
 
             if (!helpSidebarContainer) {
                 return;
@@ -161,6 +223,32 @@ export default Shopware.Component.wrapComponentConfig({
 
         openShortcutModal(): void {
             Shopware.Store.get('adminHelpCenter').showShortcutModal = true;
+        },
+
+        formatShortcutKey(key: string): TooltipKey {
+            const normalizedKey = key.trim();
+            const upperCaseKey = normalizedKey.toUpperCase();
+
+            if (upperCaseKey === 'SHIFT' && window.navigator.platform.includes('Mac')) {
+                return {
+                    label: '⇧',
+                    ariaLabel: 'Shift',
+                };
+            }
+
+            if (upperCaseKey === 'SHIFT') {
+                return {
+                    label: 'Shift',
+                    ariaLabel: 'Shift',
+                };
+            }
+
+            const label = normalizedKey.length === 1 ? upperCaseKey : normalizedKey;
+
+            return {
+                label,
+                ariaLabel: label,
+            };
         },
     },
 });

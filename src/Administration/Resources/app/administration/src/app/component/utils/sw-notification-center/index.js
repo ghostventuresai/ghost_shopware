@@ -25,6 +25,8 @@ export default {
             additionalContextMenuClasses: {
                 'sw-notification-center__context-container': true,
             },
+            emptyStateBellAnimationVariant: null,
+            isNotificationCenterOpen: false,
             showDeleteModal: false,
             unsubscribeFromStore: null,
         };
@@ -40,6 +42,19 @@ export default {
                 'sw-notification-center__context-button--new-available': this.notifications.some((n) => !n.visited),
             };
         },
+
+        emptyStateBellAnimationClasses() {
+            const classes = {
+                'sw-notification-center__empty-state--animated':
+                    this.isNotificationCenterOpen && this.emptyStateBellAnimationVariant === null,
+            };
+
+            if (this.emptyStateBellAnimationVariant !== null) {
+                classes[`sw-notification-center__empty-state--bell-hit-${this.emptyStateBellAnimationVariant}`] = true;
+            }
+
+            return classes;
+        },
     },
 
     created() {
@@ -54,6 +69,17 @@ export default {
     },
 
     methods: {
+        onOpenChange(isOpen) {
+            this.isNotificationCenterOpen = isOpen;
+            this.emptyStateBellAnimationVariant = null;
+
+            if (isOpen) {
+                this.onContextMenuOpen();
+                return;
+            }
+
+            this.onContextMenuClose();
+        },
         onContextMenuOpen() {
             Shopware.Store.get('notification').workerProcessPollInterval = POLL_FOREGROUND_INTERVAL;
         },
@@ -71,19 +97,22 @@ export default {
         onCloseDeleteModal() {
             this.showDeleteModal = false;
         },
+        onEmptyStateBellClick() {
+            this.emptyStateBellAnimationVariant = this.emptyStateBellAnimationVariant === 'a' ? 'b' : 'a';
+        },
         changeVisibility(visible) {
-            if (this.$refs.notificationCenterContextButton === undefined) {
+            const contextButton = this.$refs.notificationCenterContextButton;
+
+            if (contextButton === undefined) {
                 return;
             }
 
             if (visible) {
-                this.$refs.notificationCenterContextButton.openMenu();
+                contextButton.openMenu();
                 return;
             }
 
-            this.$refs.notificationCenterContextButton.showMenu = false;
-            this.$refs.notificationCenterContextButton.removeMenuFromBody();
-            this.$refs.notificationCenterContextButton.$emit('context-menu-after-close');
+            contextButton.closeMenu();
         },
         createNotificationFromSystemError({ name, args }) {
             if (name !== 'addSystemError') {

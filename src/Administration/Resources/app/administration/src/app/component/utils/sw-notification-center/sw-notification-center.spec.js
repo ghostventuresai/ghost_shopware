@@ -36,8 +36,40 @@ describe('src/app/component/utils/sw-notification-center', () => {
         await wrapper.find('.mt-icon').trigger('click');
         await flushPromises();
 
-        expect(wrapper.find('.sw-notification-center__empty-text').isVisible()).toBe(true);
+        expect(wrapper.find('.sw-notification-center__empty-state').isVisible()).toBe(true);
+        expect(wrapper.find('.sw-notification-center__empty-state--animated').exists()).toBe(true);
+        expect(wrapper.find('.mt-empty-state__headline').text()).toBe('global.notification-center.emptyText');
+        expect(wrapper.find('.mt-empty-state__description').text()).toBe('global.notification-center.emptyDescription');
+        expect(wrapper.find('.sw-notification-center__empty-state').attributes('role')).toBe('status');
+        expect(wrapper.find('.sw-notification-center__empty-state').attributes('aria-live')).toBe('polite');
+        expect(wrapper.find('.sw-notification-center__empty-state').attributes('aria-atomic')).toBe('true');
         expect(wrapper.findAll('.sw-notification-center-item')).toHaveLength(0);
+        expect(wrapper.find('.sw-notification-center__header .sw-context-button').exists()).toBe(false);
+    });
+
+    it('should animate the empty state bell when clicking the icon', async () => {
+        const wrapper = await createWrapper();
+        await flushPromises();
+
+        await wrapper.find('.mt-icon').trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('.sw-notification-center__empty-state--animated').exists()).toBe(true);
+
+        const bellButton = wrapper.find('.sw-notification-center__empty-state-bell-button');
+        expect(bellButton.exists()).toBe(true);
+        expect(bellButton.attributes('aria-label')).toBe('global.notification-center.ringBellLabel');
+
+        wrapper.vm.onEmptyStateBellClick();
+        await flushPromises();
+
+        expect(wrapper.find('.sw-notification-center__empty-state--animated').exists()).toBe(false);
+        expect(wrapper.find('.sw-notification-center__empty-state--bell-hit-a').exists()).toBe(true);
+
+        wrapper.vm.onEmptyStateBellClick();
+        await flushPromises();
+
+        expect(wrapper.find('.sw-notification-center__empty-state--bell-hit-b').exists()).toBe(true);
     });
 
     it('should show notifications', async () => {
@@ -59,8 +91,44 @@ describe('src/app/component/utils/sw-notification-center', () => {
         await wrapper.find('.mt-icon').trigger('click');
         await flushPromises();
 
-        expect(wrapper.find('.sw-notification-center__empty-text').isVisible()).toBe(false);
+        expect(wrapper.find('.sw-notification-center__empty-state').isVisible()).toBe(false);
         expect(wrapper.findAll('.sw-notification-center-item')).toHaveLength(1);
+        expect(wrapper.find('.sw-notification-center__header .sw-context-button').exists()).toBe(true);
+    });
+
+    it('should close notifications when clicking outside the flyout', async () => {
+        const notificationId = '018d0c7c90f47a228894d117c9b442bc';
+        Shopware.Store.get('notification').setNotifications({
+            [notificationId]: {
+                visited: false,
+                metadata: {},
+                isLoading: false,
+                uuid: notificationId,
+                timestamp: '2024-01-15T09:38:26.676Z',
+                variant: 'info',
+                message: 'Thumbnail generation done',
+            },
+        });
+
+        const wrapper = await createWrapper();
+        await flushPromises();
+
+        await wrapper.find('.mt-icon').trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('.sw-context-menu').exists()).toBe(true);
+        expect(Shopware.Store.get('notification').notifications[notificationId].visited).toBe(false);
+
+        const outsideButton = document.createElement('button');
+        document.body.appendChild(outsideButton);
+
+        outsideButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await flushPromises();
+
+        expect(wrapper.find('.sw-context-menu').exists()).toBe(false);
+        expect(Shopware.Store.get('notification').notifications[notificationId].visited).toBe(true);
+
+        outsideButton.remove();
     });
 
     it('should show no notifications after clearing them', async () => {
@@ -92,7 +160,8 @@ describe('src/app/component/utils/sw-notification-center', () => {
         await wrapper.find('.mt-icon').trigger('click');
         await flushPromises();
 
-        expect(wrapper.find('.sw-notification-center__empty-text').isVisible()).toBe(true);
+        expect(wrapper.find('.sw-notification-center__empty-state').isVisible()).toBe(true);
         expect(wrapper.findAll('.sw-notification-center-item')).toHaveLength(0);
+        expect(wrapper.find('.sw-notification-center__header .sw-context-button').exists()).toBe(false);
     });
 });
