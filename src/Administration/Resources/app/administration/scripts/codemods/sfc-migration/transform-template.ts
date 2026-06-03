@@ -1,8 +1,11 @@
 /**
  * Twig is a line-oriented text format, not a language ts-morph understands.
  * Regex is the right tool here: every pattern (block tags, endblock, parent())
- * is a single fixed token that never nests inside JS expressions.
+ * is a single fixed token that never nests inside JS expressions. Vue-specific
+ * rewrites happen on the compiled template AST after that Twig pass.
  */
+
+import transformLegacyBlockConditionals from './transform-legacy-block-conditionals';
 
 const EXTENDS_RE = /\{%\s*extends\b[\s\S]*?%\}/;
 const TWIG_COMMENT_RE = /\{#([\s\S]*?)#\}/g;
@@ -98,6 +101,8 @@ export function transformTemplate(twigContent: string): { template: string } {
             .map((line) => line.replace(BLOCK_END_RE, '</sw-block>'))
             .map((line) => line.replace(PARENT_RE, '<sw-block-parent/>'))
             .join('\n');
+
+        body = transformLegacyBlockConditionals(body);
     }
     // TODO: Silent ignore: `{{ parent() }}` outside a detected Twig block is
     // left as a Vue method call, which is syntactically valid but loses Twig

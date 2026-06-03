@@ -190,4 +190,17 @@ describe('scripts/codemods/sfc-migration/transform-template', () => {
         `),
         ).toThrow('Twig extends is not supported by the SFC migration codemod.');
     });
+
+    it('applies legacy block conditional rewrites after Twig block migration', () => {
+        const result = transformTemplate(`
+{% block sw_example %}
+    <div v-if="showPrimary">primary</div>
+    <div v-else-if="showSecondary">secondary</div>
+{% endblock %}
+        `).template;
+
+        expect(result).toContain('v-if="$swLegacyBlockIf(\'sw_example\', showPrimary)"');
+        expect(result).toContain('v-if="$swLegacyBlockElseIf(\'sw_example\', showSecondary)"');
+        expect(result).not.toContain('v-else-if="showSecondary"');
+    });
 });
