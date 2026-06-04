@@ -3,10 +3,12 @@
 namespace Shopware\Core\System\SystemConfig\Validation;
 
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\Feature;
 use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Validation\DataValidationDefinition;
 use Shopware\Core\Framework\Validation\DataValidator;
 use Shopware\Core\Framework\Validation\Exception\ConstraintViolationException;
+use Shopware\Core\System\SystemConfig\DTO\SystemConfigTab;
 use Shopware\Core\System\SystemConfig\Exception\BundleConfigNotFoundException;
 use Shopware\Core\System\SystemConfig\Service\ConfigurationService;
 use Symfony\Component\Validator\Constraint;
@@ -70,7 +72,9 @@ class SystemConfigValidator
     }
 
     /**
-     * @param array<string, mixed> $formConfig
+     * @deprecated tag:v6.8.0 - reason:parameter-type-change - $formConfig will be of type `list<SystemConfigTab>`
+     *
+     * @param array<mixed> $formConfig
      * @param array<string> $inputConfigKeys
      *
      * @return array<string, Constraint[]>
@@ -78,6 +82,23 @@ class SystemConfigValidator
     private function prepareValidationConstraints(array $formConfig, array $inputConfigKeys, bool $allowNulls): array
     {
         $constraints = [];
+
+        if (Feature::isActive('v6.8.0.0') || Feature::isActive('SYSTEM_CONFIG_TABS')) {
+            /** @var SystemConfigTab $tab */
+            foreach ($formConfig as $tab) {
+                foreach ($tab->cards as $card) {
+                    foreach ($card->elements as $element) {
+                        if (!\in_array($element->name, $inputConfigKeys, true)) {
+                            continue;
+                        }
+
+                        $constraints[$element->name] = $this->buildConstraintsWithConfigs($element->config, $allowNulls);
+                    }
+                }
+            }
+
+            return $constraints;
+        }
 
         foreach ($formConfig as $card) {
             $elements = $card['elements'] ?? [];
@@ -129,11 +150,17 @@ class SystemConfigValidator
     }
 
     /**
-     * @return array<string, mixed>
+     * @deprecated tag:v6.8.0 - reason:return-type-change - Will return `list<SystemConfigTab>`
+     *
+     * @return array<mixed>
      */
     private function getSystemConfigByDomain(string $domain, Context $context): array
     {
         try {
+            if (Feature::isActive('v6.8.0.0') || Feature::isActive('SYSTEM_CONFIG_TABS')) {
+                return $this->configurationService->getSystemConfiguration($domain, $context);
+            }
+
             return $this->configurationService->getConfiguration($domain, $context);
         } catch (BundleConfigNotFoundException) {
             return [];
