@@ -4,12 +4,14 @@ namespace Shopware\Core\Content\Seo;
 
 use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\DataAbstractionLayer\Dbal\QueryBuilder;
+use Shopware\Core\Framework\Feature;
 use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
- * @phpstan-import-type ResolvedSeoUrl from AbstractSeoResolver
+ * @phpstan-import-type ResolvedSeoUrlArray from AbstractSeoResolver
  */
 #[Package('inventory')]
 class SeoResolver extends AbstractSeoResolver
@@ -27,33 +29,81 @@ class SeoResolver extends AbstractSeoResolver
     }
 
     /**
-     * @return ResolvedSeoUrl
+     * @deprecated tag:v6.8.0 - will be removed in v6.8.0, use {@see resolveUrl()} instead
+     *
+     * @return ResolvedSeoUrlArray
      */
     public function resolve(string $languageId, string $salesChannelId, string $pathInfo): array
     {
-        $seoPathInfo = trim($pathInfo, '/');
+        Feature::triggerDeprecationOrThrow(
+            'v6.8.0.0',
+            Feature::deprecatedMethodMessage(self::class, __METHOD__, 'v6.8.0.0', self::class . '::resolveUrl()')
+        );
+
+        return $this->resolveUrl(new SeoUrlRequestContext($languageId, $salesChannelId, $pathInfo))->toArray();
+    }
+
+    public function resolveUrl(SeoUrlRequestContext $context): ResolvedSeoUrl
+    {
+        $seoPathInfo = trim($context->pathInfo, '/');
+        $normalizedQueryString = $this->normalizeQueryString($context->queryString);
 
         $query = (new QueryBuilder($this->connection))
-            ->select('id', 'path_info pathInfo', 'is_canonical isCanonical', 'sales_channel_id salesChannelId')
+            ->select('id', 'path_info pathInfo', 'seo_path_info seoPathInfo', 'is_canonical isCanonical', 'sales_channel_id salesChannelId')
             ->from('seo_url')
             ->where('language_id = :language_id')
             ->andWhere('(sales_channel_id = :sales_channel_id OR sales_channel_id IS NULL)')
-            ->andWhere('(seo_path_info = :seoPath OR seo_path_info = :seoPathWithSlash)')
-            ->andWhere('seo_url.is_deleted = 0')
-            ->setParameter('language_id', Uuid::fromHexToBytes($languageId))
-            ->setParameter('sales_channel_id', Uuid::fromHexToBytes($salesChannelId))
+            ->andWhere('seo_url.is_deleted = 0');
+
+        $seoPathConditions = [
+            'seo_path_info = :seoPath',
+            'seo_path_info = :seoPathWithSlash',
+        ];
+
+        $query->setParameter('language_id', Uuid::fromHexToBytes($context->languageId))
+            ->setParameter('sales_channel_id', Uuid::fromHexToBytes($context->salesChannelId))
             ->setParameter('seoPath', $seoPathInfo)
             ->setParameter('seoPathWithSlash', $seoPathInfo . '/');
 
+        // Match stored SEO URLs that carry a query string. We compare against both the normalized
+        // query (so `?b=2&a=1` matches a stored `?a=1&b=2`) and the raw request query. The raw form
+        // is required for value-less "flag" queries: Symfony normalizes `?test12345` to `test12345=`,
+        // which would never equal a stored `?test12345`, so the verbatim candidate restores that match.
+        $queryCandidates = array_values(array_unique(array_filter(
+            [$normalizedQueryString, $context->queryString],
+            static fn (?string $query): bool => $query !== null && $query !== ''
+        )));
+
+        foreach ($queryCandidates as $index => $candidate) {
+            $seoPathConditions[] = "seo_path_info = :seoPathWithQuery$index";
+            $seoPathConditions[] = "seo_path_info = :seoPathWithSlashAndQuery$index";
+            $query->setParameter("seoPathWithQuery$index", $seoPathInfo . '?' . $candidate)
+                ->setParameter("seoPathWithSlashAndQuery$index", $seoPathInfo . '/?' . $candidate);
+        }
+
+        $query->andWhere('(' . implode(' OR ', $seoPathConditions) . ')');
         $query->setTitle('seo-url::resolve');
 
         $seoPaths = $query->executeQuery()->fetchAllAssociative();
 
-        // sort seoPaths by filled salesChannelId and isCanonical, save file sort on SQL server
-        usort($seoPaths, static function ($a, $b) {
+        usort($seoPaths, function ($a, $b) use ($normalizedQueryString) {
+            // If a request query string is present, prefer the row whose stored
+            // seo_path_info has a query that matches it. This makes
+            // `path?test=5.2` win over plain `path` when the request also has
+            // `?test=5.2`, while preserving the existing plain-vs-plain tie
+            // breakers below.
+            if ($normalizedQueryString !== null) {
+                $aMatches = $this->storedQueryMatches($a['seoPathInfo'] ?? null, $normalizedQueryString);
+                $bMatches = $this->storedQueryMatches($b['seoPathInfo'] ?? null, $normalizedQueryString);
+                if ($aMatches !== $bMatches) {
+                    return $aMatches ? -1 : 1;
+                }
+            }
+
             if ($a['isCanonical'] === null) {
                 return 1;
             }
+
             if ($b['isCanonical'] === null) {
                 return -1;
             }
@@ -61,6 +111,7 @@ class SeoResolver extends AbstractSeoResolver
             if ($a['salesChannelId'] === null) {
                 return 1;
             }
+
             if ($b['salesChannelId'] === null) {
                 return -1;
             }
@@ -68,7 +119,23 @@ class SeoResolver extends AbstractSeoResolver
             return 0;
         });
 
-        $seoPath = $seoPaths[0] ?? ['pathInfo' => $seoPathInfo, 'isCanonical' => false];
+        $seoPath = ['pathInfo' => $seoPathInfo, 'isCanonical' => false];
+
+        foreach ($seoPaths as $path) {
+            $seoPath = $path;
+            if ($path['isCanonical']) {
+                break;
+            }
+        }
+
+        if ($seoPath['isCanonical'] && isset($seoPath['seoPathInfo']) && \is_string($seoPath['seoPathInfo'])) {
+            $storedQueryString = parse_url($seoPath['seoPathInfo'], \PHP_URL_QUERY);
+            $normalizedStoredQueryString = $this->normalizeQueryString(\is_string($storedQueryString) ? $storedQueryString : null);
+
+            if ($normalizedStoredQueryString !== null && $normalizedStoredQueryString !== $normalizedQueryString) {
+                $seoPath['canonicalPathInfo'] = '/' . ltrim($seoPath['seoPathInfo'], '/');
+            }
+        }
 
         if (!$seoPath['isCanonical']) {
             $query = (new QueryBuilder($this->connection))
@@ -80,8 +147,8 @@ class SeoResolver extends AbstractSeoResolver
                 ->andWhere('is_canonical = 1')
                 ->andWhere('is_deleted = 0')
                 ->setMaxResults(1)
-                ->setParameter('language_id', Uuid::fromHexToBytes($languageId))
-                ->setParameter('sales_channel_id', Uuid::fromHexToBytes($salesChannelId))
+                ->setParameter('language_id', Uuid::fromHexToBytes($context->languageId))
+                ->setParameter('sales_channel_id', Uuid::fromHexToBytes($context->salesChannelId))
                 ->setParameter('pathInfo', '/' . ltrim((string) $seoPath['pathInfo'], '/'));
 
             $query->setTitle('seo-url::resolve-fallback');
@@ -100,6 +167,27 @@ class SeoResolver extends AbstractSeoResolver
 
         $seoPath['pathInfo'] = '/' . ltrim((string) $seoPath['pathInfo'], '/');
 
-        return $seoPath;
+        return ResolvedSeoUrl::fromArray($seoPath);
+    }
+
+    private function normalizeQueryString(?string $queryString): ?string
+    {
+        $normalizedQueryString = Request::normalizeQueryString($queryString);
+
+        return $normalizedQueryString === '' ? null : $normalizedQueryString;
+    }
+
+    private function storedQueryMatches(mixed $storedSeoPathInfo, string $normalizedQueryString): bool
+    {
+        if (!\is_string($storedSeoPathInfo)) {
+            return false;
+        }
+
+        $storedQuery = parse_url($storedSeoPathInfo, \PHP_URL_QUERY);
+        if (!\is_string($storedQuery)) {
+            return false;
+        }
+
+        return $this->normalizeQueryString($storedQuery) === $normalizedQueryString;
     }
 }
