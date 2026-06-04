@@ -3287,6 +3287,332 @@ describe('core/factory/async-component.factory.ts', () => {
         });
     });
 
+    describe('should support legacy v-if chains across native sw-block extensions', () => {
+        async function mountNativeBlockComponent(componentName) {
+            const swBlock = (await import('src/app/component/structure/sw-block-override/sw-block/index')).default;
+            const swBlockParent = (await import('src/app/component/structure/sw-block-override/sw-block-parent/index'))
+                .default;
+            const useBlockContext = (await import('src/app/composables/use-block-context')).default;
+            const { legacyIf, legacyElseIf, legacyElse } = useBlockContext();
+
+            const getLegacyBlockConditionKey = (vm, blockName) => {
+                const componentUid = vm.$?.uid;
+
+                if (typeof componentUid !== 'number') {
+                    return blockName;
+                }
+
+                return `${componentUid}:${blockName}`;
+            };
+
+            return mount(await ComponentFactory.build(componentName), {
+                global: {
+                    components: {
+                        'sw-block': swBlock,
+                        'sw-block-parent': swBlockParent,
+                    },
+                    config: {
+                        globalProperties: {
+                            $swLegacyBlockIf(blockName, expression) {
+                                return legacyIf(getLegacyBlockConditionKey(this, blockName), expression);
+                            },
+                            $swLegacyBlockElseIf(blockName, expression, shimConditionChainIndex) {
+                                return legacyElseIf(
+                                    getLegacyBlockConditionKey(this, blockName),
+                                    expression,
+                                    shimConditionChainIndex,
+                                );
+                            },
+                            $swLegacyBlockElse(blockName, shimConditionChainIndex) {
+                                return legacyElse(getLegacyBlockConditionKey(this, blockName), shimConditionChainIndex);
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        it('does not override existing component methods with shim helpers', async () => {
+            ComponentFactory.register('native-block-legacy-method-collision', {
+                methods: {
+                    legacyIf() {
+                        return true;
+                    },
+                },
+                template: '<div>{{ legacyIf() ? "kept" : "overridden" }}</div>',
+            });
+
+            const component = await ComponentFactory.build('native-block-legacy-method-collision');
+            const wrapper = await mount(component, {});
+
+            expect(wrapper.text()).toBe('kept');
+        });
+
+        it('renders the legacy else case without compiler errors', async () => {
+            ComponentFactory.register('native-block-legacy-else', {
+                data() {
+                    return {
+                        isConditionTrue: false,
+                    };
+                },
+                template: `
+                    <div>
+                        <sw-block name="test-block" :data="{}">
+                            <div v-if="isConditionTrue" class="true-case">true</div>
+                        </sw-block>
+
+                        <sw-block extends="test-block">
+                            <sw-block-parent />
+                            <div v-else class="false-case">false</div>
+                        </sw-block>
+                    </div>
+                `,
+            });
+
+            const wrapper = await mountNativeBlockComponent('native-block-legacy-else');
+
+            expect(wrapper.find('.true-case').exists()).toBe(false);
+            expect(wrapper.find('.false-case').exists()).toBe(true);
+        });
+
+        it('renders a legacy Twig shim v-else case using the host component condition scope', async () => {
+            const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            ComponentFactory.register('native-block-legacy-twig-shim-else', {
+                data() {
+                    return {
+                        isConditionTrue: false,
+                    };
+                },
+                computed: {
+                    dataScope() {
+                        return this;
+                    },
+                },
+                template: `
+                    <div>
+                        <sw-block name="twig_shim_test_block" :data="dataScope">
+                            <div v-if="isConditionTrue" class="true-case">true</div>
+                        </sw-block>
+                    </div>
+                `,
+            });
+
+            ComponentFactory.override('native-block-legacy-twig-shim-else', {
+                template: `
+                    {% block twig_shim_test_block %}
+                        {% parent %}
+                        <div v-else class="false-case">false</div>
+                    {% endblock %}
+                `,
+            });
+
+            let wrapper;
+
+            try {
+                wrapper = await mountNativeBlockComponent('native-block-legacy-twig-shim-else');
+            } finally {
+                consoleWarn.mockRestore();
+            }
+
+            expect(wrapper.find('.true-case').exists()).toBe(false);
+            expect(wrapper.find('.false-case').exists()).toBe(true);
+
+            await wrapper.setData({ isConditionTrue: true });
+
+            expect(wrapper.find('.true-case').exists()).toBe(true);
+            expect(wrapper.find('.false-case').exists()).toBe(false);
+        });
+
+        it('renders legacy Twig shim condition chains across multiple template overrides', async () => {
+            const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            ComponentFactory.register('native-block-legacy-twig-shim-override-chain', {
+                data() {
+                    return {
+                        condition1: false,
+                        condition2: false,
+                    };
+                },
+                computed: {
+                    dataScope() {
+                        return this;
+                    },
+                },
+                template: `
+                    <div>
+                        <sw-block name="chained_condition_block" :data="dataScope">
+                            <div v-if="condition1" class="condition-one">Condition 1</div>
+                        </sw-block>
+                    </div>
+                `,
+            });
+
+            ComponentFactory.override('native-block-legacy-twig-shim-override-chain', {
+                template: `
+                    {% block chained_condition_block %}
+                        {% parent %}
+                        <h1 v-else-if="condition2" class="condition-two">Override</h1>
+                    {% endblock %}
+                `,
+            });
+
+            ComponentFactory.override('native-block-legacy-twig-shim-override-chain', {
+                template: `
+                    {% block chained_condition_block %}
+                        {% parent %}
+                        <h1 v-else class="fallback-condition">Override 2</h1>
+                    {% endblock %}
+                `,
+            });
+
+            let wrapper;
+
+            try {
+                wrapper = await mountNativeBlockComponent('native-block-legacy-twig-shim-override-chain');
+            } finally {
+                consoleWarn.mockRestore();
+            }
+
+            expect(wrapper.find('.condition-one').exists()).toBe(false);
+            expect(wrapper.find('.condition-two').exists()).toBe(false);
+            expect(wrapper.find('.fallback-condition').exists()).toBe(true);
+
+            await wrapper.setData({ condition2: true });
+
+            expect(wrapper.find('.condition-one').exists()).toBe(false);
+            expect(wrapper.find('.condition-two').exists()).toBe(true);
+            expect(wrapper.find('.fallback-condition').exists()).toBe(false);
+
+            await wrapper.setData({ condition1: true });
+
+            expect(wrapper.find('.condition-one').exists()).toBe(true);
+            expect(wrapper.find('.condition-two').exists()).toBe(false);
+            expect(wrapper.find('.fallback-condition').exists()).toBe(false);
+        });
+
+        it('keeps a later native fallback behind a legacy Twig shim condition', async () => {
+            const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            ComponentFactory.register('native-block-legacy-twig-mixed-override-chain', {
+                data() {
+                    return {
+                        condition1: false,
+                        condition2: true,
+                    };
+                },
+                computed: {
+                    dataScope() {
+                        return this;
+                    },
+                },
+                template: `
+                    <div>
+                        <sw-block name="mixed_chained_condition_block" :data="dataScope">
+                            <div v-if="condition1" class="condition-one">Condition 1</div>
+                        </sw-block>
+
+                        <sw-block extends="mixed_chained_condition_block">
+                            <sw-block-parent />
+                            <h1 v-else class="native-fallback-condition">Native fallback</h1>
+                        </sw-block>
+                    </div>
+                `,
+            });
+
+            ComponentFactory.override('native-block-legacy-twig-mixed-override-chain', {
+                template: `
+                    {% block mixed_chained_condition_block %}
+                        {% parent %}
+                        <h1 v-else-if="condition2" class="condition-two">Override</h1>
+                    {% endblock %}
+                `,
+            });
+
+            let wrapper;
+
+            try {
+                wrapper = await mountNativeBlockComponent('native-block-legacy-twig-mixed-override-chain');
+            } finally {
+                consoleWarn.mockRestore();
+            }
+
+            await wrapper.vm.$nextTick();
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find('.condition-one').exists()).toBe(false);
+            expect(wrapper.find('.condition-two').exists()).toBe(true);
+            expect(wrapper.find('.native-fallback-condition').exists()).toBe(false);
+
+            await wrapper.setData({ condition2: false });
+            await wrapper.vm.$nextTick();
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find('.condition-one').exists()).toBe(false);
+            expect(wrapper.find('.condition-two').exists()).toBe(false);
+            expect(wrapper.find('.native-fallback-condition').exists()).toBe(true);
+        });
+
+        it('preserves v-else-if chains that end inside a native block', async () => {
+            const registerNativeBlockChain = (componentName, initialState) => {
+                const blockName = `${componentName}-block`;
+
+                ComponentFactory.register(componentName, {
+                    data() {
+                        return initialState;
+                    },
+                    template: `
+                        <div>
+                            <sw-block name="${blockName}" :data="{}">
+                                <div v-if="showBlue" class="blue-case">blue</div>
+                                <div v-else-if="showGreen" class="green-case">green</div>
+                            </sw-block>
+
+                            <sw-block extends="${blockName}">
+                                <sw-block-parent />
+                                <div v-else-if="showRed" class="red-case">red</div>
+                            </sw-block>
+
+                            <sw-block extends="${blockName}">
+                                <sw-block-parent />
+                                <div v-else class="fallback-case">fallback</div>
+                            </sw-block>
+                        </div>
+                    `,
+                });
+            };
+
+            registerNativeBlockChain('native-block-legacy-else-if-fallback', {
+                showBlue: false,
+                showGreen: false,
+                showRed: false,
+            });
+
+            registerNativeBlockChain('native-block-legacy-else-if-red', {
+                showBlue: false,
+                showGreen: false,
+                showRed: true,
+            });
+
+            registerNativeBlockChain('native-block-legacy-else-if-green', {
+                showBlue: false,
+                showGreen: true,
+                showRed: false,
+            });
+
+            const fallbackWrapper = await mountNativeBlockComponent('native-block-legacy-else-if-fallback');
+            const redWrapper = await mountNativeBlockComponent('native-block-legacy-else-if-red');
+            const greenWrapper = await mountNativeBlockComponent('native-block-legacy-else-if-green');
+
+            expect(fallbackWrapper.find('.fallback-case').exists()).toBe(true);
+            expect(redWrapper.find('.red-case').exists()).toBe(true);
+            expect(redWrapper.find('.fallback-case').exists()).toBe(false);
+            expect(greenWrapper.find('.green-case').exists()).toBe(true);
+            expect(greenWrapper.find('.red-case').exists()).toBe(false);
+            expect(greenWrapper.find('.fallback-case').exists()).toBe(false);
+        });
+    });
+
     describe('should handle errors accordingly', () => {
         it('should throw error calling $super("$super")', async () => {
             ComponentFactory.register('jest', {
