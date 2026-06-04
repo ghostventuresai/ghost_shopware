@@ -53,6 +53,9 @@ class Content extends Bundle
         $phpLoader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/DependencyInjection/'));
         $phpLoader->load('product_export_tracking.php');
 
+        $phpLoader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/ImportExportV2/DependencyInjection/'));
+        $phpLoader->load('import_export_v2.php');
+
         if ($container->getParameter('kernel.environment') === 'test') {
             $loader->load('media_test.xml');
         }
